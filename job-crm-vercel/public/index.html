@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Syed's Job CRM — RevOps & Strategy</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3348;
+    --text: #e4e6f0;
+    --text-muted: #8b8fa8;
+    --accent: #6c63ff;
+    --accent-light: #8b83ff;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --orange: #fb923c;
+    --pink: #f472b6;
+    --cyan: #22d3ee;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .header { background: linear-gradient(135deg, #1e1b4b, #312e81, #1e1b4b); border-bottom: 1px solid var(--border); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo { width: 40px; height: 40px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  .header h1 span { color: var(--accent-light); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .stat-pill { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .stat-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .controls { padding: 16px 32px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; }
+  .tab { padding: 8px 16px; border-radius: 8px; border: none; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .tab.active { background: var(--accent); color: white; }
+  .tab:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  .search-box { flex: 1; min-width: 200px; position: relative; }
+  .search-box input { width: 100%; padding: 8px 12px 8px 36px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; outline: none; transition: border-color 0.2s; }
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box::before { content: '\1F50D'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; }
+
+  .filter-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); font-size: 13px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+  .filter-btn:hover { border-color: var(--accent); color: var(--text); }
+  .filter-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(108,99,255,0.1); }
+
+  .btn-primary { padding: 8px 16px; border-radius: 8px; border: none; background: var(--accent); color: white; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+  .btn-primary:hover { background: var(--accent-light); }
+
+  .scrape-btn { background: var(--cyan); color: #000; }
+  .scrape-btn:hover { background: #67e8f9; }
+  .scrape-btn.loading { opacity: 0.7; pointer-events: none; }
+
+  .main { display: flex; height: calc(100vh - 130px); }
+
+  .kanban { display: flex; gap: 16px; padding: 20px 32px; overflow-x: auto; flex: 1; }
+  .kanban-col { min-width: 300px; max-width: 300px; display: flex; flex-direction: column; }
+  .kanban-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 10px 10px 0 0; background: var(--surface); border: 1px solid var(--border); border-bottom: none; }
+  .kanban-header-left { display: flex; align-items: center; gap: 8px; }
+  .kanban-header .status-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .kanban-header h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .kanban-count { background: var(--surface2); border-radius: 10px; padding: 2px 8px; font-size: 12px; color: var(--text-muted); }
+  .kanban-body { flex: 1; overflow-y: auto; padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 0 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+
+  .job-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; cursor: pointer; transition: all 0.2s; position: relative; }
+  .job-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(108,99,255,0.15); }
+  .job-card .company { font-size: 11px; color: var(--accent-light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .job-card .title { font-size: 14px; font-weight: 600; margin-bottom: 8px; line-height: 1.3; }
+  .job-card .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .job-card .new-badge { position: absolute; top: 10px; right: 10px; background: var(--green); color: #000; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+  .tag-revops { background: rgba(108,99,255,0.15); color: var(--accent-light); }
+  .tag-strategy { background: rgba(34,211,238,0.15); color: var(--cyan); }
+  .tag-finance { background: rgba(52,211,153,0.15); color: var(--green); }
+  .tag-analytics { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .tag-remote { background: rgba(244,114,182,0.15); color: var(--pink); }
+  .tag-hybrid { background: rgba(251,146,60,0.15); color: var(--orange); }
+  .tag-onsite { background: rgba(96,165,250,0.15); color: var(--blue); }
+
+  .job-card .source { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+  .job-card .actions-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .priority-stars { display: flex; gap: 2px; cursor: pointer; }
+  .priority-stars span { font-size: 14px; opacity: 0.3; transition: opacity 0.2s; }
+  .priority-stars span.filled { opacity: 1; }
+  .card-actions { display: flex; gap: 4px; }
+  .card-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; text-decoration: none; }
+  .card-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .table-view { flex: 1; overflow: auto; padding: 20px 32px; display: none; }
+  .table-view.active { display: block; }
+  .kanban.active { display: flex; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; padding: 10px 12px; background: var(--surface); border-bottom: 2px solid var(--border); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); position: sticky; top: 0; cursor: pointer; user-select: none; }
+  thead th:hover { color: var(--text); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.2s; cursor: pointer; }
+  tbody tr:hover { background: var(--surface); }
+  td { padding: 12px; vertical-align: middle; }
+  td a { color: var(--accent-light); text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+  .status-badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .status-saved { background: rgba(96,165,250,0.15); color: var(--blue); }
+  .status-applied { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .status-interviewing { background: rgba(108,99,255,0.15); color: var(--accent-light); }
+  .status-offer { background: rgba(52,211,153,0.15); color: var(--green); }
+  .status-rejected { background: rgba(248,113,113,0.15); color: var(--red); }
+
+  .dashboard { flex: 1; overflow: auto; padding: 20px 32px; display: none; }
+  .dashboard.active { display: block; }
+  .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .dash-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .dash-card .label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .dash-card .value { font-size: 32px; font-weight: 700; }
+  .dash-card .sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .dash-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .dash-section h3 { font-size: 15px; margin-bottom: 16px; }
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; }
+  .bar-label { width: 140px; font-size: 13px; color: var(--text-muted); text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 24px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: 600; transition: width 0.5s ease; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+  .modal-overlay.active { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: 600px; max-width: 95vw; max-height: 85vh; overflow-y: auto; padding: 28px; }
+  .modal h2 { font-size: 20px; margin-bottom: 4px; }
+  .modal .modal-company { color: var(--accent-light); font-size: 14px; font-weight: 500; margin-bottom: 20px; }
+  .modal-field { margin-bottom: 16px; }
+  .modal-field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .modal-field input, .modal-field select, .modal-field textarea { width: 100%; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s; }
+  .modal-field input:focus, .modal-field select:focus, .modal-field textarea:focus { border-color: var(--accent); }
+  .modal-field textarea { min-height: 80px; resize: vertical; }
+  .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-actions { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .btn-danger { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--red); background: transparent; color: var(--red); font-size: 13px; cursor: pointer; }
+  .btn-danger:hover { background: rgba(248,113,113,0.1); }
+  .btn-secondary { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 13px; cursor: pointer; }
+  .btn-secondary:hover { background: var(--surface2); }
+  .modal-right-btns { display: flex; gap: 8px; }
+
+  .scrape-banner { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 32px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-muted); }
+  .scrape-banner .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .scrape-banner .scrape-time { color: var(--text); font-weight: 500; }
+
+  .search-panel { display: none; padding: 20px 32px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .search-panel.active { display: block; }
+  .search-panel h3 { font-size: 15px; margin-bottom: 12px; }
+  .ats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .ats-chip { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--text-muted); }
+  .ats-chip code { color: var(--accent-light); font-size: 11px; background: rgba(108,99,255,0.1); padding: 2px 6px; border-radius: 4px; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--green); color: #000; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; transform: translateY(10px); transition: all 0.3s; z-index: 2000; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  @media (max-width: 768px) { .header { padding: 16px; } .controls { padding: 12px 16px; } .kanban { padding: 16px; } .table-view { padding: 16px; } .dashboard { padding: 16px; } .stat-pill { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">S</div>
+    <h1>Job <span>CRM</span> — RevOps & Strategy</h1>
+  </div>
+  <div class="header-right" id="headerStats"></div>
+</div>
+
+<div class="scrape-banner" id="scrapeBanner">
+  <div class="pulse"></div>
+  <span>Last scraped: <span class="scrape-time" id="lastScrapeTime">Never</span></span>
+  <span style="color:var(--text-muted)">|</span>
+  <span id="scrapeStats">0 companies monitored</span>
+</div>
+
+<div class="controls">
+  <div class="tabs">
+    <button class="tab active" data-view="kanban">Board</button>
+    <button class="tab" data-view="table">Table</button>
+    <button class="tab" data-view="dashboard">Dashboard</button>
+  </div>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Search jobs, companies, notes...">
+  </div>
+  <button class="filter-btn" id="filterSource">Source &#x25BE;</button>
+  <button class="filter-btn" id="filterCategory">Category &#x25BE;</button>
+  <button class="filter-btn" id="toggleSearchPanel">&#128270; ATS Tips</button>
+  <button class="btn-primary scrape-btn" id="scrapeBtn" onclick="runScraper()">&#x21BB; Scrape Now</button>
+  <button class="btn-primary" onclick="openAddModal()">+ Add Job</button>
+  <button class="btn-primary" onclick="exportCSV()" style="background:var(--green);">&#x2193; Export</button>
+</div>
+
+<div class="search-panel" id="searchPanel">
+  <h3>Boolean ATS Search Commands (copy &amp; paste into Google)</h3>
+  <div class="ats-grid">
+    <div class="ats-chip"><code>site:ashbyhq.com</code> Ashby</div>
+    <div class="ats-chip"><code>site:greenhouse.io</code> Greenhouse</div>
+    <div class="ats-chip"><code>site:jobs.lever.co</code> Lever</div>
+    <div class="ats-chip"><code>site:wd1.myworkdayjobs.com</code> Workday</div>
+    <div class="ats-chip"><code>site:jobs.smartrecruiters.com</code> SmartRecruiters</div>
+    <div class="ats-chip"><code>site:jobs.bamboohr.com</code> BambooHR</div>
+    <div class="ats-chip"><code>site:jobs.jobvite.com</code> Jobvite</div>
+    <div class="ats-chip"><code>site:careers.icims.com</code> iCIMS</div>
+    <div class="ats-chip"><code>site:apply.jazz.co</code> JazzHR</div>
+    <div class="ats-chip"><code>site:careers.workable.com</code> Workable</div>
+  </div>
+  <p style="font-size:12px;color:var(--text-muted);">Example: <code style="color:var(--accent-light);">site:ashbyhq.com ("Director" OR "Senior Manager") ("Revenue Operations" OR "RevOps")</code></p>
+</div>
+
+<div class="main">
+  <div class="kanban active" id="kanbanView"></div>
+  <div class="table-view" id="tableView"></div>
+  <div class="dashboard" id="dashboardView"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="jobModal"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STATUSES = ['Saved','Applied','Interviewing','Offer','Rejected'];
+const STATUS_COLORS = { Saved:'var(--blue)', Applied:'var(--yellow)', Interviewing:'var(--accent-light)', Offer:'var(--green)', Rejected:'var(--red)' };
+const CATEGORIES = ['RevOps','Strategy','Finance','Analytics','GTM Ops'];
+
+// Seed data (your original 43 jobs)
+const SEED_JOBS = [
+  {id:1,title:"Senior Manager, Revenue Operations",company:"MoeGo",url:"https://jobs.ashbyhq.com/moego/1e083c46-5ec8-422b-b501-587748cfdcdd",source:"Ashby",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"",dateAdded:"2026-03-12",salary:""},
+  {id:2,title:"Senior Director, Revenue Operations",company:"Wrapbook",url:"https://jobs.ashbyhq.com/wrapbook/247cd2e4-26b0-4a83-9c24-368c7878cf17",source:"Ashby",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"High-impact GTM leadership role",dateAdded:"2026-03-12",salary:""},
+  {id:3,title:"Senior Manager, Revenue Operations",company:"Mural",url:"https://jobs.ashbyhq.com/mural/45b95197-0685-40fe-9ad3-b72fe49509fe",source:"Ashby",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"Reports to Sr Dir Revenue Strategy",dateAdded:"2026-03-12",salary:""},
+  {id:4,title:"Director, Revenue Operations",company:"Method Financial",url:"https://jobs.ashbyhq.com/method/97598021-b478-45bc-819b-b5cba9c0dbaa",source:"Ashby",category:"RevOps",location:"Austin / NYC / DC",status:"Saved",priority:0,notes:"Fintech - consumer finance APIs",dateAdded:"2026-03-12",salary:""},
+  {id:5,title:"Director of Revenue Operations",company:"Rasa",url:"https://jobs.ashbyhq.com/rasa/f14d7dc5-2189-4813-b57e-60c6fbd236b4",source:"Ashby",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"AI company - conversational AI",dateAdded:"2026-03-12",salary:""},
+  {id:6,title:"Director of Revenue Operations",company:"Skimmer",url:"https://jobs.ashbyhq.com/skimmer/22d2f37c-be04-42ba-9e33-fdf8d8c7f24c",source:"Ashby",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"Startup - looking for builder",dateAdded:"2026-03-12",salary:""},
+  {id:7,title:"Founding RevOps Strategy & Innovation Leader",company:"Rox Data Corp",url:"https://jobs.ashbyhq.com/Rox-Data-Corp/bb68b189-2235-43bd-b761-0ca7d4b3350c",source:"Ashby",category:"Strategy",location:"Remote",status:"Saved",priority:0,notes:"Director-level founding role",dateAdded:"2026-03-12",salary:""},
+  {id:8,title:"Revenue Operations Analyst Manager",company:"Percona",url:"https://jobs.ashbyhq.com/percona/7d2fb5f0-2c7f-4e29-9657-568980060634",source:"Ashby",category:"Analytics",location:"Remote",status:"Saved",priority:0,notes:"Salesforce expertise needed",dateAdded:"2026-03-12",salary:""},
+  {id:9,title:"Director of Revenue Strategy & Compensation",company:"HackerOne",url:"https://jobs.ashbyhq.com/hackerone/323d38da-0f01-4173-9231-758067c500dd",source:"Ashby",category:"Strategy",location:"Remote",status:"Saved",priority:0,notes:"Cybersecurity company",dateAdded:"2026-03-12",salary:""},
+  {id:10,title:"Senior Data Analyst, Strategic Finance",company:"Vanta",url:"https://jobs.ashbyhq.com/vanta/535d3d5c-92fd-4218-a7d9-a12a02ffd268",source:"Ashby",category:"Finance",location:"Remote",status:"Saved",priority:0,notes:"Security/compliance company",dateAdded:"2026-03-12",salary:""},
+  {id:11,title:"Senior Manager, Revenue Operations",company:"OpenRouter",url:"https://jobs.ashbyhq.com/openrouter/5a995c31-ae0b-4049-8d9a-1ce4e20e341e",source:"Ashby",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"AI/LLM company - high growth",dateAdded:"2026-03-12",salary:""},
+  {id:12,title:"Senior Director, Revenue Operations",company:"CommerceIQ",url:"https://job-boards.greenhouse.io/commerceiq/jobs/7535178003",source:"Greenhouse",category:"RevOps",location:"Mountain View, CA",status:"Saved",priority:0,notes:"End-to-end revenue engine leadership",dateAdded:"2026-03-12",salary:""},
+  {id:13,title:"Senior Director, Revenue Operations",company:"Netlify",url:"https://job-boards.greenhouse.io/netlify/jobs/8153967002",source:"Greenhouse",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"Scaling toward $100M+",dateAdded:"2026-03-12",salary:""},
+  {id:14,title:"Director of Revenue Operations (RevOps)",company:"Enformion",url:"https://job-boards.greenhouse.io/enformion/jobs/4992357007",source:"Greenhouse",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"Connective tissue between GTM teams",dateAdded:"2026-03-12",salary:""},
+  {id:15,title:"Director, Revenue Operations",company:"Dashlane",url:"https://job-boards.greenhouse.io/dashlane/jobs/7304819",source:"Greenhouse",category:"RevOps",location:"Boston / NYC",status:"Saved",priority:0,notes:"Building best-in-class RevOps function",dateAdded:"2026-03-12",salary:""},
+  {id:16,title:"Revenue Operations Director",company:"IonQ",url:"https://job-boards.greenhouse.io/ionq/jobs/5810951004",source:"Greenhouse",category:"RevOps",location:"Hybrid",status:"Saved",priority:0,notes:"$148K-$193K base. Quantum computing.",dateAdded:"2026-03-12",salary:"$148K-$193K"},
+  {id:17,title:"Senior Manager, Revenue Operations",company:"1Password",url:"https://jobs.lever.co/1password/0ccf606e-79c1-4fda-a604-8554d302ea91",source:"Lever",category:"RevOps",location:"Remote (US)",status:"Saved",priority:0,notes:"$158K-$214K base",dateAdded:"2026-03-12",salary:"$158K-$214K"},
+  {id:18,title:"Director of Revenue Operations",company:"Curri",url:"https://jobs.lever.co/curri/e0be7fa4-431a-43d2-8590-4c5fbfdda461",source:"Lever",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"Scaling from $100M+ toward $1B",dateAdded:"2026-03-12",salary:""},
+  {id:19,title:"Senior FP&A Manager",company:"Superside",url:"https://jobs.lever.co/superside/f3bcfc42-02f6-4fba-a481-c6dff25f4a3f",source:"Lever",category:"Finance",location:"Remote",status:"Saved",priority:0,notes:"GTM-focused FP&A. 7+ yrs exp.",dateAdded:"2026-03-12",salary:""},
+  {id:20,title:"Director of RevOps",company:"KPA",url:"https://jobs.lever.co/kpaonline/b25a9bec-67d8-4c81-aba9-0404ab730a54",source:"Lever",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"B2B SaaS. CRM ecosystem management.",dateAdded:"2026-03-12",salary:""},
+  {id:21,title:"Manager, Revenue Operations",company:"HighLevel",url:"https://jobs.lever.co/gohighlevel/b0307e27-f9fc-4137-8735-121de4661923",source:"Lever",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"GTM Annual Operating Plan owner. 8+ yrs.",dateAdded:"2026-03-12",salary:""},
+  {id:22,title:"Director, Revenue Operations",company:"Hevo Data",url:"https://jobs.lever.co/hevodata/c0184460-5f3a-46ef-a873-d6a3c77d1620",source:"Lever",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"No-code data pipeline platform",dateAdded:"2026-03-12",salary:""},
+  {id:23,title:"VP, Go-To-Market Operations",company:"Panopto",url:"https://jobs.lever.co/panopto/95de2e1e-beb0-4472-8155-40ef7c83b5f1",source:"Lever",category:"GTM Ops",location:"Remote",status:"Saved",priority:0,notes:"RevOps + Marketing Ops combined. 12-18+ yrs.",dateAdded:"2026-03-12",salary:""},
+  {id:24,title:"Sr Director, Revenue Ops & Business Analytics",company:"Convoso",url:"https://jobgether.com/offer/696b9d0a96ae97ba4ad70154",source:"LinkedIn/Indeed",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"RevOps + Business Analytics combined",dateAdded:"2026-03-12",salary:""},
+  {id:25,title:"Senior Manager of Revenue Operations",company:"Enumerate",url:"https://www.ziprecruiter.com/c/Enumerate/Job/Senior-Manager-of-Revenue-Operations/-in-Remote,OR",source:"LinkedIn/Indeed",category:"RevOps",location:"Remote",status:"Saved",priority:0,notes:"SaaS - CRM & data expertise",dateAdded:"2026-03-12",salary:""},
+  {id:26,title:"Revenue Operations & GTM Systems Lead",company:"RudderStack",url:"https://ats.rippling.com/rudderstack-careers/jobs/409632b3-0626-4fc4-a33d-584d2bbdc29b",source:"LinkedIn/Indeed",category:"GTM Ops",location:"Remote (SF)",status:"Saved",priority:0,notes:"$160K-$200K + equity",dateAdded:"2026-03-12",salary:"$160K-$200K"},
+  {id:27,title:"Senior Director, Revenue Operations",company:"ChowNow",url:"https://www.builtinnyc.com/job/senior-director-revenue-operations/6388969",source:"LinkedIn/Indeed",category:"RevOps",location:"Remote (US)",status:"Saved",priority:0,notes:"Reports to CRO",dateAdded:"2026-03-12",salary:""},
+];
+
+let jobs = [];
+let nextId = 100;
+let currentView = 'kanban';
+let searchTerm = '';
+let filterSourceVal = '';
+let filterCategoryVal = '';
+
+// ==================== PERSISTENCE ====================
+function saveData() {
+  try {
+    localStorage.setItem('jobCrmJobs', JSON.stringify(jobs));
+    localStorage.setItem('jobCrmMeta', JSON.stringify({ lastScrape: lastScrapeTime, scrapeStats: lastScrapeStats }));
+  } catch(e) {}
+}
+
+function loadData() {
+  try {
+    const d = localStorage.getItem('jobCrmJobs');
+    if (d) {
+      jobs = JSON.parse(d);
+      nextId = Math.max(...jobs.map(j => j.id), 99) + 1;
+    } else {
+      jobs = JSON.parse(JSON.stringify(SEED_JOBS));
+      nextId = 100;
+    }
+    const meta = localStorage.getItem('jobCrmMeta');
+    if (meta) {
+      const m = JSON.parse(meta);
+      lastScrapeTime = m.lastScrape || null;
+      lastScrapeStats = m.scrapeStats || '';
+    }
+  } catch(e) {
+    jobs = JSON.parse(JSON.stringify(SEED_JOBS));
+  }
+}
+
+let lastScrapeTime = null;
+let lastScrapeStats = '';
+
+// ==================== LIVE SCRAPER ====================
+async function runScraper() {
+  const btn = document.getElementById('scrapeBtn');
+  btn.classList.add('loading');
+  btn.innerHTML = '&#x21BB; Scraping...';
+  toast('Scraping 250+ companies across Ashby, Greenhouse & Lever...');
+
+  try {
+    const resp = await fetch('/api/scrape');
+    if (!resp.ok) throw new Error('Scrape failed');
+    const data = await resp.json();
+
+    if (data.success && data.jobs) {
+      let newCount = 0;
+      const existingUrls = new Set(jobs.map(j => j.url.toLowerCase()));
+
+      data.jobs.forEach(sj => {
+        if (!existingUrls.has(sj.url.toLowerCase())) {
+          jobs.push({
+            id: nextId++,
+            title: sj.title,
+            company: sj.company,
+            url: sj.url,
+            source: sj.source,
+            category: sj.category,
+            location: sj.location || 'Unknown',
+            status: 'Saved',
+            priority: 0,
+            notes: sj.department ? `Dept: ${sj.department}` : '',
+            dateAdded: new Date().toISOString().slice(0, 10),
+            salary: sj.salary || '',
+            isNew: true,
+          });
+          newCount++;
+        }
+      });
+
+      lastScrapeTime = new Date().toLocaleString();
+      lastScrapeStats = `${data.totalCompaniesScraped} companies | ${data.totalJobsFound} matches found | ${newCount} new added`;
+
+      document.getElementById('lastScrapeTime').textContent = lastScrapeTime;
+      document.getElementById('scrapeStats').textContent = lastScrapeStats;
+
+      saveData();
+      render();
+      toast(`Scrape complete! ${newCount} new jobs added from ${data.totalJobsFound} matches.`);
+    }
+  } catch (err) {
+    console.error('Scrape error:', err);
+    toast('Scrape failed — check console or try again.');
+  }
+
+  btn.classList.remove('loading');
+  btn.innerHTML = '&#x21BB; Scrape Now';
+}
+
+// ==================== RENDERING ====================
+function getFilteredJobs() {
+  return jobs.filter(j => {
+    const s = searchTerm.toLowerCase();
+    const matchSearch = !s || j.title.toLowerCase().includes(s) || j.company.toLowerCase().includes(s) || (j.notes||'').toLowerCase().includes(s) || j.location.toLowerCase().includes(s);
+    const matchSource = !filterSourceVal || j.source === filterSourceVal;
+    const matchCat = !filterCategoryVal || j.category === filterCategoryVal;
+    return matchSearch && matchSource && matchCat;
+  });
+}
+
+function getCategoryTag(cat) {
+  const map = { RevOps:'tag-revops', Strategy:'tag-strategy', Finance:'tag-finance', Analytics:'tag-analytics', 'GTM Ops':'tag-revops' };
+  return map[cat] || 'tag-revops';
+}
+function getLocationTag(loc) {
+  const l = (loc||'').toLowerCase();
+  if (l.includes('remote')) return 'tag-remote';
+  if (l.includes('hybrid')) return 'tag-hybrid';
+  return 'tag-onsite';
+}
+function renderStars(job) {
+  let html = '';
+  for (let i = 1; i <= 5; i++) html += `<span class="${i <= job.priority ? 'filled' : ''}" onclick="event.stopPropagation();setPriority(${job.id},${i})">&#9733;</span>`;
+  return html;
+}
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+
+function renderKanban() {
+  const filtered = getFilteredJobs();
+  document.getElementById('kanbanView').innerHTML = STATUSES.map(status => {
+    const sj = filtered.filter(j => j.status === status).sort((a,b) => b.priority - a.priority);
+    return `<div class="kanban-col"><div class="kanban-header"><div class="kanban-header-left"><div class="status-dot" style="background:${STATUS_COLORS[status]}"></div><h3>${status}</h3></div><span class="kanban-count">${sj.length}</span></div><div class="kanban-body" data-status="${status}" ondragover="event.preventDefault()" ondrop="handleDrop(event,'${status}')">${sj.map(j => `
+      <div class="job-card" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${j.id}')" onclick="openEditModal(${j.id})">
+        ${j.isNew ? '<div class="new-badge">NEW</div>' : ''}
+        <div class="company">${esc(j.company)}</div>
+        <div class="title">${esc(j.title)}</div>
+        <div class="meta"><span class="tag ${getCategoryTag(j.category)}">${esc(j.category)}</span><span class="tag ${getLocationTag(j.location)}">${esc(j.location)}</span></div>
+        ${j.salary ? `<div style="font-size:12px;color:var(--green);margin-bottom:4px;">&#128176; ${esc(j.salary)}</div>` : ''}
+        <div class="source">&#128203; ${esc(j.source)}</div>
+        <div class="actions-row"><div class="priority-stars">${renderStars(j)}</div><div class="card-actions"><a class="card-btn" href="${esc(j.url)}" target="_blank" onclick="event.stopPropagation()" title="Open listing">&#8599;</a></div></div>
+      </div>`).join('')}</div></div>`;
+  }).join('');
+}
+
+function renderTable() {
+  const filtered = getFilteredJobs().sort((a,b) => b.priority - a.priority);
+  document.getElementById('tableView').innerHTML = `<table><thead><tr><th>Company</th><th>Title</th><th>Category</th><th>Location</th><th>Status</th><th>Priority</th><th>Salary</th><th>Source</th><th>Added</th><th>Link</th></tr></thead><tbody>${filtered.map(j => `
+    <tr onclick="openEditModal(${j.id})" ${j.isNew?'style="border-left:3px solid var(--green)"':''}>
+      <td style="font-weight:600">${esc(j.company)}</td><td>${esc(j.title)}</td>
+      <td><span class="tag ${getCategoryTag(j.category)}">${esc(j.category)}</span></td>
+      <td><span class="tag ${getLocationTag(j.location)}">${esc(j.location)}</span></td>
+      <td><span class="status-badge status-${j.status.toLowerCase()}">${j.status}</span></td>
+      <td><div class="priority-stars">${renderStars(j)}</div></td>
+      <td style="color:var(--green)">${esc(j.salary||'—')}</td>
+      <td style="color:var(--text-muted)">${esc(j.source)}</td>
+      <td style="color:var(--text-muted)">${j.dateAdded}</td>
+      <td><a href="${esc(j.url)}" target="_blank" onclick="event.stopPropagation()">Open &#8599;</a></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function renderDashboard() {
+  const el = document.getElementById('dashboardView');
+  const total = jobs.length;
+  const byStatus = {}; STATUSES.forEach(s => byStatus[s] = jobs.filter(j=>j.status===s).length);
+  const byCat = {}; CATEGORIES.forEach(c => byCat[c] = jobs.filter(j=>j.category===c).length);
+  const bySource = {}; jobs.forEach(j => { bySource[j.source] = (bySource[j.source]||0)+1; });
+  const highPri = jobs.filter(j=>j.priority>=4).length;
+  const remote = jobs.filter(j=>(j.location||'').toLowerCase().includes('remote')).length;
+  const newJobs = jobs.filter(j=>j.isNew).length;
+
+  el.innerHTML = `
+    <div class="dash-grid">
+      <div class="dash-card"><div class="label">Total Jobs</div><div class="value">${total}</div><div class="sub">in pipeline</div></div>
+      <div class="dash-card"><div class="label">New from Scraper</div><div class="value" style="color:var(--green)">${newJobs}</div><div class="sub">since last scrape</div></div>
+      <div class="dash-card"><div class="label">Applied</div><div class="value" style="color:var(--yellow)">${byStatus.Applied||0}</div><div class="sub">applications sent</div></div>
+      <div class="dash-card"><div class="label">Interviewing</div><div class="value" style="color:var(--accent-light)">${byStatus.Interviewing||0}</div><div class="sub">active interviews</div></div>
+      <div class="dash-card"><div class="label">High Priority</div><div class="value" style="color:var(--orange)">${highPri}</div><div class="sub">4-5 star rated</div></div>
+      <div class="dash-card"><div class="label">Remote</div><div class="value" style="color:var(--pink)">${remote}</div><div class="sub">${total?Math.round(remote/total*100):0}% of total</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="dash-section"><h3>By Status</h3><div class="bar-chart">${STATUSES.map(s=>`<div class="bar-row"><div class="bar-label">${s}</div><div class="bar-track"><div class="bar-fill" style="width:${total?Math.max((byStatus[s]||0)/total*100,2):0}%;background:${STATUS_COLORS[s]}">${byStatus[s]||0}</div></div></div>`).join('')}</div></div>
+      <div class="dash-section"><h3>By Category</h3><div class="bar-chart">${CATEGORIES.map(c=>`<div class="bar-row"><div class="bar-label">${c}</div><div class="bar-track"><div class="bar-fill" style="width:${total?Math.max((byCat[c]||0)/total*100,2):0}%;background:var(--accent)">${byCat[c]||0}</div></div></div>`).join('')}</div></div>
+      <div class="dash-section" style="grid-column:1/-1;"><h3>By Source</h3><div class="bar-chart">${Object.entries(bySource).sort((a,b)=>b[1]-a[1]).map(([src,cnt])=>`<div class="bar-row"><div class="bar-label">${src}</div><div class="bar-track"><div class="bar-fill" style="width:${total?Math.max(cnt/total*100,2):0}%;background:var(--cyan)">${cnt}</div></div></div>`).join('')}</div></div>
+    </div>`;
+}
+
+function renderStats() {
+  const total = jobs.length, applied = jobs.filter(j=>j.status==='Applied').length, interviewing = jobs.filter(j=>j.status==='Interviewing').length;
+  document.getElementById('headerStats').innerHTML = `
+    <div class="stat-pill"><div class="dot" style="background:var(--blue)"></div>${total} Total</div>
+    <div class="stat-pill"><div class="dot" style="background:var(--yellow)"></div>${applied} Applied</div>
+    <div class="stat-pill"><div class="dot" style="background:var(--accent-light)"></div>${interviewing} Interviews</div>`;
+}
+
+function render() { renderKanban(); renderTable(); renderDashboard(); renderStats(); saveData(); }
+
+// ==================== INTERACTIONS ====================
+function handleDrop(e, status) { e.preventDefault(); const id=parseInt(e.dataTransfer.getData('text/plain')); const j=jobs.find(x=>x.id===id); if(j){j.status=status;render();toast(`Moved to ${status}`);} }
+function setPriority(id, p) { const j=jobs.find(x=>x.id===id); if(j){j.priority=j.priority===p?0:p;render();} }
+
+function openEditModal(id) {
+  const job = jobs.find(j=>j.id===id);
+  if (!job) return;
+  if (job.isNew) { job.isNew = false; saveData(); }
+  document.getElementById('jobModal').innerHTML = `
+    <h2>${esc(job.title)}</h2><div class="modal-company">${esc(job.company)}</div>
+    <div class="modal-row"><div class="modal-field"><label>Status</label><select id="mStatus">${STATUSES.map(s=>`<option ${s===job.status?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="modal-field"><label>Category</label><select id="mCat">${CATEGORIES.map(c=>`<option ${c===job.category?'selected':''}>${c}</option>`).join('')}</select></div></div>
+    <div class="modal-row"><div class="modal-field"><label>Location</label><input id="mLoc" value="${esc(job.location)}"></div>
+    <div class="modal-field"><label>Salary</label><input id="mSalary" value="${esc(job.salary)}" placeholder="e.g. $150K-$200K"></div></div>
+    <div class="modal-field"><label>Job URL</label><input id="mUrl" value="${esc(job.url)}"></div>
+    <div class="modal-field"><label>Source</label><input id="mSource" value="${esc(job.source)}"></div>
+    <div class="modal-field"><label>Notes</label><textarea id="mNotes">${esc(job.notes)}</textarea></div>
+    <div class="modal-actions"><button class="btn-danger" onclick="deleteJob(${job.id})">Delete</button>
+    <div class="modal-right-btns"><a class="btn-secondary" href="${esc(job.url)}" target="_blank" style="text-decoration:none">Open &#8599;</a><button class="btn-secondary" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="saveJob(${job.id})">Save</button></div></div>`;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function openAddModal() {
+  document.getElementById('jobModal').innerHTML = `
+    <h2>Add New Job</h2><div class="modal-company">Track a new opportunity</div>
+    <div class="modal-field"><label>Job Title</label><input id="mTitle" placeholder="e.g. Director, Revenue Operations"></div>
+    <div class="modal-field"><label>Company</label><input id="mCompany" placeholder="e.g. Acme Inc"></div>
+    <div class="modal-row"><div class="modal-field"><label>Status</label><select id="mStatus">${STATUSES.map(s=>`<option>${s}</option>`).join('')}</select></div>
+    <div class="modal-field"><label>Category</label><select id="mCat">${CATEGORIES.map(c=>`<option>${c}</option>`).join('')}</select></div></div>
+    <div class="modal-row"><div class="modal-field"><label>Location</label><input id="mLoc" placeholder="Remote / City, State"></div>
+    <div class="modal-field"><label>Salary</label><input id="mSalary" placeholder="e.g. $150K-$200K"></div></div>
+    <div class="modal-field"><label>Job URL</label><input id="mUrl" placeholder="https://..."></div>
+    <div class="modal-field"><label>Source</label><input id="mSource" placeholder="Ashby, Greenhouse, LinkedIn..."></div>
+    <div class="modal-field"><label>Notes</label><textarea id="mNotes" placeholder="Key details, contacts..."></textarea></div>
+    <div class="modal-actions"><div></div><div class="modal-right-btns"><button class="btn-secondary" onclick="closeModal()">Cancel</button><button class="btn-primary" onclick="addJob()">Add Job</button></div></div>`;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function saveJob(id) {
+  const j=jobs.find(x=>x.id===id); if(!j)return;
+  j.status=document.getElementById('mStatus').value; j.category=document.getElementById('mCat').value;
+  j.location=document.getElementById('mLoc').value; j.salary=document.getElementById('mSalary').value;
+  j.url=document.getElementById('mUrl').value; j.source=document.getElementById('mSource').value;
+  j.notes=document.getElementById('mNotes').value;
+  closeModal(); render(); toast('Updated!');
+}
+
+function addJob() {
+  const title=document.getElementById('mTitle').value.trim(), company=document.getElementById('mCompany').value.trim();
+  if(!title||!company){alert('Title and Company required');return;}
+  jobs.push({id:nextId++,title,company,status:document.getElementById('mStatus').value,category:document.getElementById('mCat').value,
+    location:document.getElementById('mLoc').value,salary:document.getElementById('mSalary').value,url:document.getElementById('mUrl').value,
+    source:document.getElementById('mSource').value,notes:document.getElementById('mNotes').value,priority:0,dateAdded:new Date().toISOString().slice(0,10)});
+  closeModal(); render(); toast('Job added!');
+}
+
+function deleteJob(id) { if(!confirm('Delete this job?'))return; jobs=jobs.filter(j=>j.id!==id); closeModal(); render(); toast('Deleted'); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
+function toast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+
+function exportCSV() {
+  const h=['Company','Title','Category','Location','Status','Priority','Salary','Source','URL','Notes','Date Added'];
+  const rows=jobs.map(j=>[j.company,j.title,j.category,j.location,j.status,j.priority,j.salary,j.source,j.url,j.notes,j.dateAdded].map(v=>`"${String(v||'').replace(/"/g,'""')}"`));
+  const csv=[h.join(','),...rows.map(r=>r.join(','))].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`job-crm-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+}
+
+// ==================== EVENT LISTENERS ====================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    currentView = tab.dataset.view;
+    document.getElementById('kanbanView').classList.toggle('active', currentView==='kanban');
+    document.getElementById('tableView').classList.toggle('active', currentView==='table');
+    document.getElementById('dashboardView').classList.toggle('active', currentView==='dashboard');
+    render();
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', e => { searchTerm = e.target.value; render(); });
+document.getElementById('toggleSearchPanel').addEventListener('click', () => { document.getElementById('searchPanel').classList.toggle('active'); });
+
+document.getElementById('filterSource').addEventListener('click', function(e) {
+  e.stopPropagation();
+  const sources=[...new Set(jobs.map(j=>j.source))].sort();
+  const existing=this.querySelector('.filter-dropdown');
+  if(existing){existing.remove();return;}
+  const dd=document.createElement('div');dd.className='filter-dropdown';
+  dd.style.cssText='position:absolute;top:100%;left:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px;z-index:50;min-width:160px;';
+  dd.innerHTML=`<div style="padding:6px 10px;font-size:12px;cursor:pointer;border-radius:4px;color:${filterSourceVal?'var(--text-muted)':'var(--accent)'}" onclick="filterSourceVal='';render();this.parentElement.remove();">All Sources</div>`+
+    sources.map(s=>`<div style="padding:6px 10px;font-size:12px;cursor:pointer;border-radius:4px;color:${filterSourceVal===s?'var(--accent)':'var(--text-muted)'}" onclick="filterSourceVal='${s}';render();this.parentElement.remove();">${s}</div>`).join('');
+  this.style.position='relative';this.appendChild(dd);
+  setTimeout(()=>{document.addEventListener('click',()=>{dd.remove();},{once:true});},0);
+});
+
+document.getElementById('filterCategory').addEventListener('click', function(e) {
+  e.stopPropagation();
+  const existing=this.querySelector('.filter-dropdown');
+  if(existing){existing.remove();return;}
+  const dd=document.createElement('div');dd.className='filter-dropdown';
+  dd.style.cssText='position:absolute;top:100%;left:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px;z-index:50;min-width:160px;';
+  dd.innerHTML=`<div style="padding:6px 10px;font-size:12px;cursor:pointer;border-radius:4px;color:${filterCategoryVal?'var(--text-muted)':'var(--accent)'}" onclick="filterCategoryVal='';render();this.parentElement.remove();">All Categories</div>`+
+    CATEGORIES.map(c=>`<div style="padding:6px 10px;font-size:12px;cursor:pointer;border-radius:4px;color:${filterCategoryVal===c?'var(--accent)':'var(--text-muted)'}" onclick="filterCategoryVal='${c}';render();this.parentElement.remove();">${c}</div>`).join('');
+  this.style.position='relative';this.appendChild(dd);
+  setTimeout(()=>{document.addEventListener('click',()=>{dd.remove();},{once:true});},0);
+});
+
+// ==================== INIT ====================
+loadData();
+if (lastScrapeTime) {
+  document.getElementById('lastScrapeTime').textContent = lastScrapeTime;
+  document.getElementById('scrapeStats').textContent = lastScrapeStats;
+}
+render();
+</script>
+</body>
+</html>
